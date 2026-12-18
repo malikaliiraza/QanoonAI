@@ -1,0 +1,35 @@
+{
+    "name": "QanoonAI",
+    "short_name": "QanoonAI",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#0B1830",
+    "theme_color": "#12233F",
+    "description": "Pakistan-first, offline legal-information organiser in English and Urdu. Rule-based: no AI model, not legal advice.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
