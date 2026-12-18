@@ -1,0 +1,82 @@
+# QanoonAI
+
+**Pakistan-first legal information in plain English and Urdu — fully offline.**
+
+Most people in Pakistan meet the legal system for the first time under stress:
+a bounced cheque, an unpaid salary, a court notice, a landlord dispute.
+QanoonAI explains, in simple English and Urdu, what generally happens next,
+what to write down, which documents to keep, and where people generally go —
+without needing internet, an account, or a law degree.
+
+> **Honest limits, up front:** despite the name, v0.1.0 has **no AI model**
+> and **no lawyer**. It is a rule-based organiser of general legal
+> information. It is **not legal advice for a specific case**. Laws vary by
+> province and change over time. For a real case, consult a licensed lawyer
+> or a legal aid organisation.
+
+## Features (v0.1.0)
+
+- **Ask** — type a question in English, Roman Urdu or Urdu script. A
+  transparent keyword matcher ranks the built-in guides and shows which words
+  matched. If no guide matches, the app says so honestly and suggests topics
+  instead of inventing an answer.
+- **12 plain-language guides** (English + Urdu) covering: FIR & police
+  complaint, arrest & your rights, tenant/landlord & rent, cheque
+  dishonour, consumer complaints, unpaid salary & workplace problems, family
+  matters (maintenance, khula — general information only), traffic challan,
+  online fraud & cybercrime, harassment, property & written agreements, and
+  court notices/summons. Each guide has practical steps, a
+  documents-to-keep list, and a caution. Guides are searchable and can be
+  bookmarked.
+- **Document explainer** — paste a notice or agreement and the app highlights
+  visible text patterns: dates, money amounts (Rs/PKR), "within X days"
+  deadlines, and clause keywords (termination, penalty, notice period,
+  arbitration, jurisdiction, stamp paper, witnesses, signature, deposit,
+  rent, expiry/renewal — English and common Urdu terms). CNIC-like numbers
+  are counted but masked and never displayed. A checklist of questions to ask
+  before signing or replying is included, plus a clearly labelled sample
+  document. It highlights patterns only; it does not interpret legal effect.
+- **Saved** — bookmarked guides and your question history, stored only on
+  your device (SharedPreferences), with delete and clear-all.
+- **English / اردو toggle** with full right-to-left layout for Urdu,
+  remembered across restarts.
+- **Fully offline** — no account, no network calls, no tracking. A disclaimer
+  banner is always visible in the app.
+
+## How it works
+
+- The question matcher (`lib/services/question_matcher.dart`) scores your
+  question against each guide's keywords in English, Roman Urdu and Urdu
+  script. It only ever returns real built-in guides — never a generated
+  answer.
+- The document explainer (`lib/services/document_explainer.dart`) uses text
+  patterns to find dates, amounts, deadlines and clause terms. CNIC-like
+  numbers are counted without being stored or shown.
+- Guides live in `lib/data/guides.dart`. They deliberately avoid specific
+  statute sections, penalties, fees and timelines, because those vary by
+  province and change; guidance stays general and practical. A few
+  Constitution articles (9, 10A, 14, 19, 25) are mentioned in general terms.
+
+## Run it
+
+Requires the Flutter SDK.
+
+```bash
+flutter pub get
+flutter run            # Android or a connected device
+flutter run -d chrome  # web
+flutter test           # unit + widget tests
+flutter build web --release
+```
+
+## Roadmap (not in v0.1.0)
+
+- More guides (inheritance basics, CNIC/NADRA record correction, utility
+  bill disputes) — general information only.
+- Province selection so guidance can note where rules differ.
+- A real AI question-answering layer, clearly labelled, only if it can be
+  done safely with verified sources — not claimed until it genuinely works.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE).
