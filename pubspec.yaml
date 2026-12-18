@@ -1,0 +1,22 @@
+name: qanoon_ai
+description: "QanoonAI — Pakistan-first, offline legal-information organiser in English and Urdu. Rule-based: no AI model, no lawyer, general information only, not legal advice."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
