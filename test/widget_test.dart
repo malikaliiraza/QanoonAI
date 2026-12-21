@@ -12,11 +12,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('app loads with name, version and disclaimer visible',
-      (tester) async {
+  testWidgets('app loads with name, version and disclaimer visible', (
+    tester,
+  ) async {
     await pumpApp(tester);
     expect(find.text('QanoonAI'), findsOneWidget);
-    expect(find.text('v0.1.0'), findsOneWidget);
+    expect(find.text('v0.2.0'), findsOneWidget);
     expect(find.textContaining('not legal advice'), findsOneWidget);
     expect(find.textContaining('no AI model'), findsOneWidget);
   });
@@ -44,26 +45,30 @@ void main() {
   testWidgets('asking a question shows the matching guide', (tester) async {
     await pumpApp(tester);
     await tester.enterText(
-        find.byType(TextField).first, 'my cheque bounced what do I do');
+      find.byType(TextField).first,
+      'my cheque bounced what do I do',
+    );
     await tester.tap(find.text('Find guidance'));
     await tester.pumpAndSettle();
     expect(find.text('Best matching guide'), findsOneWidget);
     expect(find.textContaining('Cheque dishonour'), findsOneWidget);
   });
 
-  testWidgets('unmatched question shows honest no-match state',
-      (tester) async {
+  testWidgets('unmatched question shows honest no-match state', (tester) async {
     await pumpApp(tester);
     await tester.enterText(
-        find.byType(TextField).first, 'how to cook biryani at home');
+      find.byType(TextField).first,
+      'how to cook biryani at home',
+    );
     await tester.tap(find.text('Find guidance'));
     await tester.pumpAndSettle();
     expect(find.text('No guide matched'), findsOneWidget);
     expect(find.textContaining('no answer has been made up'), findsOneWidget);
   });
 
-  testWidgets('guides tab lists guides and search filters them',
-      (tester) async {
+  testWidgets('guides tab lists guides and search filters them', (
+    tester,
+  ) async {
     await pumpApp(tester);
     await tester.tap(find.text('Guides'));
     await tester.pumpAndSettle();
@@ -74,8 +79,9 @@ void main() {
     expect(find.textContaining('FIR and police complaint'), findsNothing);
   });
 
-  testWidgets('document tab sample analysis shows findings, CNIC masked',
-      (tester) async {
+  testWidgets('document tab sample analysis shows findings, CNIC masked', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -90,8 +96,24 @@ void main() {
     // (it only remains in the user's own input field).
     expect(
       find.byWidgetPredicate(
-          (w) => w is Text && (w.data ?? '').contains('35202-1234567-1')),
+        (w) => w is Text && (w.data ?? '').contains('35202-1234567-1'),
+      ),
       findsNothing,
+    );
+  });
+
+  testWidgets('guides tab search finds the v0.2.0 guides', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Guides'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'inheritance');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Inheritance basics'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'electricity bill');
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Electricity or gas bill dispute'),
+      findsOneWidget,
     );
   });
 }
