@@ -3,8 +3,8 @@ import 'package:qanoon_ai/data/guides.dart';
 
 void main() {
   group('Guides data integrity', () {
-    test('at least 12 guides exist', () {
-      expect(kGuides.length, greaterThanOrEqualTo(12));
+    test('at least 15 guides exist', () {
+      expect(kGuides.length, greaterThanOrEqualTo(15));
     });
 
     test('guide ids are unique', () {
@@ -41,8 +41,11 @@ void main() {
       final urduScript = RegExp(r'[\u0600-\u06FF]');
       for (final g in kGuides) {
         expect(g.keywords.length, greaterThanOrEqualTo(8), reason: g.id);
-        expect(g.keywords.any((k) => urduScript.hasMatch(k)), isTrue,
-            reason: '${g.id} needs an Urdu-script keyword');
+        expect(
+          g.keywords.any((k) => urduScript.hasMatch(k)),
+          isTrue,
+          reason: '${g.id} needs an Urdu-script keyword',
+        );
         expect(
           g.keywords.any((k) => !urduScript.hasMatch(k)),
           isTrue,
@@ -54,21 +57,25 @@ void main() {
     test('required topics are all present', () {
       final ids = kGuides.map((g) => g.id).toSet();
       expect(
-          ids,
-          containsAll(<String>{
-            'fir-police-complaint',
-            'arrest-rights',
-            'tenant-landlord-rent',
-            'cheque-dishonour',
-            'consumer-complaint',
-            'unpaid-salary-workplace',
-            'family-maintenance-khula',
-            'traffic-challan',
-            'online-fraud-cybercrime',
-            'harassment',
-            'property-written-agreements',
-            'court-notice-summons',
-          }));
+        ids,
+        containsAll(<String>{
+          'fir-police-complaint',
+          'arrest-rights',
+          'tenant-landlord-rent',
+          'cheque-dishonour',
+          'consumer-complaint',
+          'unpaid-salary-workplace',
+          'family-maintenance-khula',
+          'traffic-challan',
+          'online-fraud-cybercrime',
+          'harassment',
+          'property-written-agreements',
+          'court-notice-summons',
+          'inheritance-basics',
+          'cnic-nadra-correction',
+          'utility-bill-dispute',
+        }),
+      );
     });
 
     test('guideById finds guides and returns null for unknown ids', () {
