@@ -8,24 +8,25 @@ QanoonAI explains, in simple English and Urdu, what generally happens next,
 what to write down, which documents to keep, and where people generally go —
 without needing internet, an account, or a law degree.
 
-> **Honest limits, up front:** despite the name, v0.1.0 has **no AI model**
+> **Honest limits, up front:** despite the name, v0.2.0 has **no AI model**
 > and **no lawyer**. It is a rule-based organiser of general legal
 > information. It is **not legal advice for a specific case**. Laws vary by
 > province and change over time. For a real case, consult a licensed lawyer
 > or a legal aid organisation.
 
-## Features (v0.1.0)
+## Features (v0.2.0)
 
 - **Ask** — type a question in English, Roman Urdu or Urdu script. A
   transparent keyword matcher ranks the built-in guides and shows which words
   matched. If no guide matches, the app says so honestly and suggests topics
   instead of inventing an answer.
-- **12 plain-language guides** (English + Urdu) covering: FIR & police
+- **15 plain-language guides** (English + Urdu) covering: FIR & police
   complaint, arrest & your rights, tenant/landlord & rent, cheque
   dishonour, consumer complaints, unpaid salary & workplace problems, family
-  matters (maintenance, khula — general information only), traffic challan,
-  online fraud & cybercrime, harassment, property & written agreements, and
-  court notices/summons. Each guide has practical steps, a
+  matters (maintenance, khula, general information only), traffic challan,
+  online fraud & cybercrime, harassment, property & written agreements,
+  court notices/summons, inheritance basics, CNIC/NADRA record correction,
+  and electricity or gas bill disputes. Each guide has practical steps, a
   documents-to-keep list, and a caution. Guides are searchable and can be
   bookmarked.
 - **Document explainer** — paste a notice or agreement and the app highlights
@@ -69,10 +70,9 @@ flutter test           # unit + widget tests
 flutter build web --release
 ```
 
-## Roadmap (not in v0.1.0)
+## Roadmap (not in v0.2.0)
 
-- More guides (inheritance basics, CNIC/NADRA record correction, utility
-  bill disputes) — general information only.
+- More guides as real needs come up, general information only.
 - Province selection so guidance can note where rules differ.
 - A real AI question-answering layer, clearly labelled, only if it can be
   done safely with verified sources — not claimed until it genuinely works.
