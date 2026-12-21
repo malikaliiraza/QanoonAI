@@ -6,7 +6,9 @@ void main() {
 
   group('QuestionMatcher English', () {
     test('FIR question matches FIR guide first', () {
-      final r = matcher.match('How do I register an FIR at the police station?');
+      final r = matcher.match(
+        'How do I register an FIR at the police station?',
+      );
       expect(r, isNotEmpty);
       expect(r.first.guide.id, 'fir-police-complaint');
     });
@@ -63,7 +65,9 @@ void main() {
     });
 
     test('girftari matches arrest guide', () {
-      final r = matcher.match('bhai ki girftari ho gayi hai, zamanat kaise hogi');
+      final r = matcher.match(
+        'bhai ki girftari ho gayi hai, zamanat kaise hogi',
+      );
       expect(r.first.guide.id, 'arrest-rights');
     });
   });
@@ -93,6 +97,44 @@ void main() {
     test('empty and punctuation-only questions return empty', () {
       expect(matcher.match(''), isEmpty);
       expect(matcher.match('   ??? ... '), isEmpty);
+    });
+  });
+
+  group('QuestionMatcher v0.2.0 guides', () {
+    test('inheritance question matches inheritance guide', () {
+      final r = matcher.match(
+        'My father passed away, how is inheritance divided among heirs?',
+      );
+      expect(r.first.guide.id, 'inheritance-basics');
+    });
+
+    test('CNIC correction matches NADRA guide', () {
+      final r = matcher.match(
+        'My name spelling is wrong on my CNIC, NADRA correction?',
+      );
+      expect(r.first.guide.id, 'cnic-nadra-correction');
+    });
+
+    test('electricity bill dispute matches utility guide', () {
+      final r = matcher.match(
+        'My electricity bill is suddenly very high, meter reading looks wrong',
+      );
+      expect(r.first.guide.id, 'utility-bill-dispute');
+    });
+
+    test('Roman Urdu warasat matches inheritance guide', () {
+      final r = matcher.match('walid ki jaidad ki warasat kaise hogi');
+      expect(r.first.guide.id, 'inheritance-basics');
+    });
+
+    test('Roman Urdu bijli bill matches utility guide', () {
+      final r = matcher.match('bijli ka bill bohat zyada aya hai');
+      expect(r.first.guide.id, 'utility-bill-dispute');
+    });
+
+    test('Urdu shanakhti card matches NADRA guide', () {
+      final r = matcher.match('شناختی کارڈ پر نام کی درستی کیسے ہوگی؟');
+      expect(r.first.guide.id, 'cnic-nadra-correction');
     });
   });
 }
