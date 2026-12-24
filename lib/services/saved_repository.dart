@@ -38,7 +38,8 @@ class SavedQuestion {
   }
 }
 
-/// Persists bookmarks, question history and language choice on the device.
+/// Persists bookmarks, question history, language and province choice on
+/// the device.
 /// Corrupt stored data loads as empty instead of crashing.
 class SavedRepository {
   SavedRepository(this._prefs);
@@ -48,6 +49,7 @@ class SavedRepository {
   static const String bookmarksKey = 'qanoon_bookmarks';
   static const String questionsKey = 'qanoon_questions';
   static const String languageKey = 'qanoon_language_urdu';
+  static const String provinceKey = 'qanoon_province_id';
 
   static Future<SavedRepository> open() async =>
       SavedRepository(await SharedPreferences.getInstance());
@@ -98,6 +100,28 @@ class SavedRepository {
   }
 
   Future<void> saveUrdu(bool urdu) => _prefs.setBool(languageKey, urdu);
+
+  // --- Province ------------------------------------------------------------
+
+  /// Selected province id, or null when the user has not selected one.
+  /// Unknown or corrupt values are returned as stored and validated by
+  /// provinceById, which treats them as no selection.
+  String? loadProvinceId() {
+    try {
+      final id = _prefs.getString(provinceKey);
+      return (id == null || id.isEmpty) ? null : id;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> saveProvinceId(String? provinceId) async {
+    if (provinceId == null) {
+      await _prefs.remove(provinceKey);
+    } else {
+      await _prefs.setString(provinceKey, provinceId);
+    }
+  }
 
   Future<void> clearAll() async {
     await _prefs.remove(bookmarksKey);
