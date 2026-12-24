@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 
 import 'data/guides.dart';
 import 'l10n/strings.dart';
 import 'models/guide.dart';
+import 'models/province.dart';
 import 'services/document_explainer.dart';
 import 'services/question_matcher.dart';
 import 'services/saved_repository.dart';
@@ -34,6 +36,7 @@ class _QanoonAppState extends State<QanoonApp> {
   int _tab = 0;
   List<String> _bookmarks = [];
   List<SavedQuestion> _questions = [];
+  String? _provinceId;
 
   @override
   void initState() {
@@ -49,6 +52,7 @@ class _QanoonAppState extends State<QanoonApp> {
       _urdu = repo.loadUrdu();
       _bookmarks = repo.loadBookmarks();
       _questions = repo.loadQuestions();
+      _provinceId = provinceById(repo.loadProvinceId())?.id;
     });
   }
 
@@ -57,6 +61,13 @@ class _QanoonAppState extends State<QanoonApp> {
   void _toggleLanguage() {
     setState(() => _urdu = !_urdu);
     _repo?.saveUrdu(_urdu);
+  }
+
+  Province? get _province => provinceById(_provinceId);
+
+  void _selectProvince(String? provinceId) {
+    setState(() => _provinceId = provinceById(provinceId)?.id);
+    _repo?.saveProvinceId(_provinceId);
   }
 
   void _toggleBookmark(String guideId) {
@@ -152,18 +163,22 @@ class _QanoonAppState extends State<QanoonApp> {
                   children: [
                     _AskTab(
                       strings: s,
+                      province: _province,
+                      onSelectProvince: _selectProvince,
                       bookmarks: _bookmarks,
                       onToggleBookmark: _toggleBookmark,
                       onQuestion: _recordQuestion,
                     ),
                     _GuidesTab(
                       strings: s,
+                      province: _province,
                       bookmarks: _bookmarks,
                       onToggleBookmark: _toggleBookmark,
                     ),
                     _DocumentTab(strings: s),
                     _SavedTab(
                       strings: s,
+                      province: _province,
                       bookmarks: _bookmarks,
                       questions: _questions,
                       onToggleBookmark: _toggleBookmark,
@@ -235,18 +250,144 @@ class _DisclaimerBanner extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
+// Province selection
+// ---------------------------------------------------------------------------
+
+class _ProvinceSelector extends StatelessWidget {
+  const _ProvinceSelector({
+    required this.strings,
+    required this.province,
+    required this.onSelectProvince,
+  });
+
+  final Strings strings;
+  final Province? province;
+  final ValueChanged<String?> onSelectProvince;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.place_outlined, color: kGold),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    s.provinceTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                      color: kNavy,
+                    ),
+                  ),
+                ),
+                Text(
+                  province?.name(s.urdu) ?? s.provinceNone,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF6B5B1E),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(s.provinceHint, style: const TextStyle(height: 1.45)),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  ChoiceChip(
+                    label: Text(s.provinceAll),
+                    selected: province == null,
+                    onSelected: (_) => onSelectProvince(null),
+                  ),
+                  for (final item in kProvinces) ...[
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: Text(item.name(s.urdu)),
+                      selected: province?.id == item.id,
+                      onSelected: (_) => onSelectProvince(item.id),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ProvinceNote extends StatelessWidget {
+  const _ProvinceNote({required this.strings, required this.province});
+
+  final Strings strings;
+  final Province? province;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = strings;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: kGold),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.place_outlined, color: kGold),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  province == null
+                      ? s.provinceTitle
+                      : '${s.provinceNoteTitle}: ${province!.name(s.urdu)}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  province?.note(s.urdu) ?? s.provinceSelectPrompt,
+                  style: const TextStyle(height: 1.45),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Ask tab
 // ---------------------------------------------------------------------------
 
 class _AskTab extends StatefulWidget {
   const _AskTab({
     required this.strings,
+    required this.province,
+    required this.onSelectProvince,
     required this.bookmarks,
     required this.onToggleBookmark,
     required this.onQuestion,
   });
 
   final Strings strings;
+  final Province? province;
+  final ValueChanged<String?> onSelectProvince;
   final List<String> bookmarks;
   final ValueChanged<String> onToggleBookmark;
   final void Function(String question, String? guideId) onQuestion;
@@ -278,6 +419,9 @@ class _AskTabState extends State<_AskTab> {
   Widget build(BuildContext context) {
     final s = widget.strings;
     return ListView(
+      // Keep the question form, province selector and results built while
+      // scrolling, so nothing below the fold disappears.
+      scrollCacheExtent: ScrollCacheExtent.pixels(2000),
       padding: const EdgeInsets.all(16),
       children: [
         Text(s.askIntro, style: const TextStyle(height: 1.45)),
@@ -304,6 +448,12 @@ class _AskTabState extends State<_AskTab> {
             foregroundColor: kCream,
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
+        ),
+        const SizedBox(height: 14),
+        _ProvinceSelector(
+          strings: s,
+          province: widget.province,
+          onSelectProvince: widget.onSelectProvince,
         ),
         const SizedBox(height: 18),
         if (_results != null && _results!.isEmpty) ...[
@@ -380,6 +530,7 @@ class _AskTabState extends State<_AskTab> {
           child: _GuidePage(
             guide: guide,
             strings: s,
+            province: widget.province,
             bookmarked: widget.bookmarks.contains(guide.id),
             onToggleBookmark: widget.onToggleBookmark,
           ),
@@ -398,11 +549,13 @@ class _AskTabState extends State<_AskTab> {
 class _GuidesTab extends StatefulWidget {
   const _GuidesTab({
     required this.strings,
+    required this.province,
     required this.bookmarks,
     required this.onToggleBookmark,
   });
 
   final Strings strings;
+  final Province? province;
   final List<String> bookmarks;
   final ValueChanged<String> onToggleBookmark;
 
@@ -466,6 +619,7 @@ class _GuidesTabState extends State<_GuidesTab> {
                             child: _GuidePage(
                               guide: guide,
                               strings: s,
+                              province: widget.province,
                               bookmarked: widget.bookmarks.contains(guide.id),
                               onToggleBookmark: widget.onToggleBookmark,
                             ),
@@ -554,12 +708,14 @@ class _GuidePage extends StatefulWidget {
   const _GuidePage({
     required this.guide,
     required this.strings,
+    required this.province,
     required this.bookmarked,
     required this.onToggleBookmark,
   });
 
   final Guide guide;
   final Strings strings;
+  final Province? province;
   final bool bookmarked;
   final ValueChanged<String> onToggleBookmark;
 
@@ -600,6 +756,8 @@ class _GuidePageState extends State<_GuidePage> {
           const SizedBox(height: 12),
           Text(guide.summary(s.urdu),
               style: const TextStyle(fontSize: 16, height: 1.5)),
+          const SizedBox(height: 14),
+          _ProvinceNote(strings: s, province: widget.province),
           const SizedBox(height: 20),
           _SectionTitle(s.stepsTitle),
           for (var i = 0; i < guide.steps(s.urdu).length; i++)
@@ -877,6 +1035,7 @@ class _FindingSection extends StatelessWidget {
 class _SavedTab extends StatelessWidget {
   const _SavedTab({
     required this.strings,
+    required this.province,
     required this.bookmarks,
     required this.questions,
     required this.onToggleBookmark,
@@ -885,6 +1044,7 @@ class _SavedTab extends StatelessWidget {
   });
 
   final Strings strings;
+  final Province? province;
   final List<String> bookmarks;
   final List<SavedQuestion> questions;
   final ValueChanged<String> onToggleBookmark;
@@ -921,6 +1081,7 @@ class _SavedTab extends StatelessWidget {
                       child: _GuidePage(
                         guide: guide,
                         strings: s,
+                        province: province,
                         bookmarked: true,
                         onToggleBookmark: onToggleBookmark,
                       ),
@@ -961,6 +1122,12 @@ class _SavedTab extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 24),
+        _SectionTitle(s.provinceTitle),
+        Text(
+          province?.name(s.urdu) ?? s.provinceNone,
+          style: const TextStyle(height: 1.45),
+        ),
+        const SizedBox(height: 18),
         _SectionTitle(s.aboutTitle),
         Text(s.aboutBody, style: const TextStyle(height: 1.5)),
         const SizedBox(height: 10),
