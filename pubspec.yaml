@@ -2,7 +2,7 @@ name: qanoon_ai
 description: "QanoonAI — Pakistan-first, offline legal-information organiser in English and Urdu. Rule-based: no AI model, no lawyer, general information only, not legal advice."
 publish_to: 'none'
 
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.13.4
