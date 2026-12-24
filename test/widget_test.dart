@@ -17,7 +17,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(find.text('QanoonAI'), findsOneWidget);
-    expect(find.text('v0.2.0'), findsOneWidget);
+    expect(find.text('v0.3.0'), findsOneWidget);
     expect(find.textContaining('not legal advice'), findsOneWidget);
     expect(find.textContaining('no AI model'), findsOneWidget);
   });
@@ -50,6 +50,9 @@ void main() {
     );
     await tester.tap(find.text('Find guidance'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Best matching guide'), 200,
+        scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     expect(find.text('Best matching guide'), findsOneWidget);
     expect(find.textContaining('Cheque dishonour'), findsOneWidget);
   });
@@ -61,6 +64,9 @@ void main() {
       'how to cook biryani at home',
     );
     await tester.tap(find.text('Find guidance'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('No guide matched'), 200,
+        scrollable: find.byType(Scrollable).first);
     await tester.pumpAndSettle();
     expect(find.text('No guide matched'), findsOneWidget);
     expect(find.textContaining('no answer has been made up'), findsOneWidget);
@@ -113,6 +119,49 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.textContaining('Electricity or gas bill dispute'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('province selection shows in guide and is remembered',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 4200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    expect(find.text('Your province or region'), findsOneWidget);
+    expect(find.text('Not selected yet'), findsOneWidget);
+
+    await tester.tap(find.text('Punjab'));
+    await tester.pumpAndSettle();
+    // Header of the selector now shows the chosen province as well as the chip.
+    expect(find.text('Punjab'), findsWidgets);
+    expect(find.text('Not selected yet'), findsNothing);
+
+    await tester.enterText(
+      find.byType(TextField).first,
+      'my cheque bounced what do I do',
+    );
+    await tester.tap(find.text('Find guidance'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Cheque dishonour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Note for your province: Punjab'), findsOneWidget);
+    expect(find.textContaining('You selected Punjab'), findsOneWidget);
+  });
+
+  testWidgets('guide without a province prompts to select one',
+      (tester) async {
+    tester.view.physicalSize = const Size(1200, 4200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    await tester.tap(find.text('Guides'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('FIR and police complaint'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('You have not selected a province yet'),
       findsOneWidget,
     );
   });
