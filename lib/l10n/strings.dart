@@ -6,7 +6,7 @@ class Strings {
   final bool urdu;
 
   String get appName => 'QanoonAI';
-  String get version => 'v0.3.0';
+  String get version => 'v0.4.0';
 
   String get disclaimer => urdu
       ? 'عمومی قانونی معلومات — قانونی مشورہ نہیں۔ اس ورژن میں کوئی AI ماڈل یا '
@@ -93,7 +93,8 @@ class Strings {
   String get noGuideMatchedShort =>
       urdu ? 'کوئی رہنمائی نہیں ملی تھی' : 'No guide had matched';
 
-  String get provinceTitle => urdu ? 'اپنا صوبہ یا علاقہ' : 'Your province or region';
+  String get provinceTitle =>
+      urdu ? 'اپنا صوبہ یا علاقہ' : 'Your province or region';
   String get provinceHint => urdu
       ? 'صوبہ منتخب کریں تاکہ ہر رہنمائی آپ کو یاد دلائے کہ دفاتر، فارم اور '
             'طریقہ کار وہاں مختلف ہو سکتے ہیں۔ انتخاب اسی فون پر محفوظ رہتا ہے۔'
@@ -112,14 +113,32 @@ class Strings {
             'differ by province, so select yours on the first tab and '
             'confirm locally before you act.';
 
+  String get preparationTitle => urdu ? 'آپ کی تیاری' : 'Your preparation';
+  String get preparationHint => urdu
+      ? 'جو اقدام مکمل ہو جائے یا جو دستاویز مل جائے، اس پر نشان لگائیں۔ '
+            'نشان صرف آپ کے کہنے پر لگتا ہے اور اسی فون پر محفوظ رہتا ہے۔'
+      : 'Tick each step you have done and each document you have '
+            'gathered. A tick only records what you say is done, and it '
+            'stays on this device.';
+  String preparationProgress(int done, int total) => urdu
+      ? 'تیاری: $total میں سے $done مکمل'
+      : 'Preparation: $done of $total done';
+  String get preparationNone => urdu
+      ? 'ابھی کسی رہنمائی کی تیاری شروع نہیں ہوئی۔ کوئی رہنمائی کھول کر '
+            'اقدامات اور دستاویزات پر نشان لگائیں۔'
+      : 'No guide preparation started yet. Open a guide and tick its '
+            'steps and documents as you go.';
+  String get resetChecklist =>
+      urdu ? 'اس رہنمائی کے نشان صاف کریں' : 'Reset ticks for this guide';
+
   String get aboutTitle => urdu ? 'اس ایپ کے بارے میں' : 'About this app';
   String get aboutBody => urdu
       ? 'قانون AI پاکستان کے لیے بنائی گئی آف لائن قانونی معلومات کی ایپ ہے۔ '
-            'نام کے باوجود v0.3.0 میں کوئی AI ماڈل نہیں ہے: یہ اصولوں پر مبنی '
+            'نام کے باوجود v0.4.0 میں کوئی AI ماڈل نہیں ہے: یہ اصولوں پر مبنی '
             'رہنمائیوں سے سوال ملاتی ہے۔ یہ وکیل نہیں ہے اور کسی خاص مقدمے کا '
             'مشورہ نہیں دیتی۔'
       : 'QanoonAI is a Pakistan-first, offline legal-information organiser. '
-            'Despite the name, v0.3.0 has no AI model: it matches questions to '
+            'Despite the name, v0.4.0 has no AI model: it matches questions to '
             'rule-based guides. It is not a lawyer and does not advise on a '
             'specific case.';
 }
