@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'guide_checklist.dart';
+
 /// A question the user asked, kept in history with the guide it matched.
 class SavedQuestion {
   const SavedQuestion({
@@ -17,10 +19,10 @@ class SavedQuestion {
   final DateTime askedAt;
 
   Map<String, Object?> toJson() => {
-        'q': question,
-        'g': guideId,
-        't': askedAt.toIso8601String(),
-      };
+    'q': question,
+    'g': guideId,
+    't': askedAt.toIso8601String(),
+  };
 
   static SavedQuestion? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -38,7 +40,8 @@ class SavedQuestion {
   }
 }
 
-/// Persists bookmarks, question history, language and province choice on
+/// Persists bookmarks, question history, language, province choice and
+/// guide preparation checklists on
 /// the device.
 /// Corrupt stored data loads as empty instead of crashing.
 class SavedRepository {
@@ -50,6 +53,7 @@ class SavedRepository {
   static const String questionsKey = 'qanoon_questions';
   static const String languageKey = 'qanoon_language_urdu';
   static const String provinceKey = 'qanoon_province_id';
+  static const String checklistsKey = 'qanoon_guide_checklists';
 
   static Future<SavedRepository> open() async =>
       SavedRepository(await SharedPreferences.getInstance());
@@ -85,9 +89,9 @@ class SavedRepository {
   }
 
   Future<void> saveQuestions(List<SavedQuestion> questions) => _prefs.setString(
-        questionsKey,
-        jsonEncode(questions.map((q) => q.toJson()).toList()),
-      );
+    questionsKey,
+    jsonEncode(questions.map((q) => q.toJson()).toList()),
+  );
 
   // --- Language ------------------------------------------------------------
 
@@ -123,8 +127,24 @@ class SavedRepository {
     }
   }
 
+  // --- Guide preparation checklists ----------------------------------------
+
+  GuideChecklists loadChecklists() {
+    try {
+      final raw = _prefs.getString(checklistsKey);
+      if (raw == null || raw.isEmpty) return const GuideChecklists.empty();
+      return GuideChecklists.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return const GuideChecklists.empty();
+    }
+  }
+
+  Future<void> saveChecklists(GuideChecklists checklists) =>
+      _prefs.setString(checklistsKey, jsonEncode(checklists.toJson()));
+
   Future<void> clearAll() async {
     await _prefs.remove(bookmarksKey);
     await _prefs.remove(questionsKey);
+    await _prefs.remove(checklistsKey);
   }
 }
