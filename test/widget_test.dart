@@ -17,7 +17,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(find.text('QanoonAI'), findsOneWidget);
-    expect(find.text('v0.3.0'), findsOneWidget);
+    expect(find.text('v0.4.0'), findsOneWidget);
     expect(find.textContaining('not legal advice'), findsOneWidget);
     expect(find.textContaining('no AI model'), findsOneWidget);
   });
@@ -50,8 +50,11 @@ void main() {
     );
     await tester.tap(find.text('Find guidance'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Best matching guide'), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('Best matching guide'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Best matching guide'), findsOneWidget);
     expect(find.textContaining('Cheque dishonour'), findsOneWidget);
@@ -65,8 +68,11 @@ void main() {
     );
     await tester.tap(find.text('Find guidance'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('No guide matched'), 200,
-        scrollable: find.byType(Scrollable).first);
+    await tester.scrollUntilVisible(
+      find.text('No guide matched'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('No guide matched'), findsOneWidget);
     expect(find.textContaining('no answer has been made up'), findsOneWidget);
@@ -123,8 +129,9 @@ void main() {
     );
   });
 
-  testWidgets('province selection shows in guide and is remembered',
-      (tester) async {
+  testWidgets('province selection shows in guide and is remembered', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -150,8 +157,7 @@ void main() {
     expect(find.textContaining('You selected Punjab'), findsOneWidget);
   });
 
-  testWidgets('guide without a province prompts to select one',
-      (tester) async {
+  testWidgets('guide without a province prompts to select one', (tester) async {
     tester.view.physicalSize = const Size(1200, 4200);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -164,5 +170,31 @@ void main() {
       find.textContaining('You have not selected a province yet'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('ticking guide steps updates preparation progress', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 4200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    await tester.tap(find.text('Guides'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('FIR and police complaint'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your preparation'), findsOneWidget);
+    expect(find.textContaining('of'), findsWidgets);
+
+    final firstCheckbox = find.byType(Checkbox).first;
+    await tester.ensureVisible(firstCheckbox);
+    await tester.tap(firstCheckbox);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Preparation: 1 of'), findsOneWidget);
+    expect(find.text('Reset ticks for this guide'), findsOneWidget);
+
+    await tester.tap(find.text('Reset ticks for this guide'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Preparation: 0 of'), findsOneWidget);
   });
 }
