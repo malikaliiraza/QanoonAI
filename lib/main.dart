@@ -6,6 +6,7 @@ import 'l10n/strings.dart';
 import 'models/guide.dart';
 import 'models/province.dart';
 import 'services/document_explainer.dart';
+import 'services/guide_checklist.dart';
 import 'services/question_matcher.dart';
 import 'services/saved_repository.dart';
 
@@ -37,6 +38,7 @@ class _QanoonAppState extends State<QanoonApp> {
   List<String> _bookmarks = [];
   List<SavedQuestion> _questions = [];
   String? _provinceId;
+  GuideChecklists _checklists = const GuideChecklists.empty();
 
   @override
   void initState() {
@@ -53,6 +55,7 @@ class _QanoonAppState extends State<QanoonApp> {
       _bookmarks = repo.loadBookmarks();
       _questions = repo.loadQuestions();
       _provinceId = provinceById(repo.loadProvinceId())?.id;
+      _checklists = repo.loadChecklists();
     });
   }
 
@@ -79,6 +82,16 @@ class _QanoonAppState extends State<QanoonApp> {
       }
     });
     _repo?.saveBookmarks(_bookmarks);
+  }
+
+  void _toggleChecklistItem(String guideId, String itemKey) {
+    setState(() => _checklists = _checklists.toggle(guideId, itemKey));
+    _repo?.saveChecklists(_checklists);
+  }
+
+  void _resetChecklist(String guideId) {
+    setState(() => _checklists = _checklists.withoutGuide(guideId));
+    _repo?.saveChecklists(_checklists);
   }
 
   void _recordQuestion(String question, String? guideId) {
@@ -136,11 +149,15 @@ class _QanoonAppState extends State<QanoonApp> {
               children: [
                 const Icon(Icons.balance, color: kGold),
                 const SizedBox(width: 10),
-                Text(s.appName,
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  s.appName,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 const SizedBox(width: 8),
-                Text(s.version,
-                    style: const TextStyle(fontSize: 13, color: kGold)),
+                Text(
+                  s.version,
+                  style: const TextStyle(fontSize: 13, color: kGold),
+                ),
               ],
             ),
             actions: [
@@ -149,7 +166,9 @@ class _QanoonAppState extends State<QanoonApp> {
                 child: Text(
                   _urdu ? 'English' : 'اردو',
                   style: const TextStyle(
-                      color: kCream, fontWeight: FontWeight.w600),
+                    color: kCream,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
@@ -167,6 +186,9 @@ class _QanoonAppState extends State<QanoonApp> {
                       onSelectProvince: _selectProvince,
                       bookmarks: _bookmarks,
                       onToggleBookmark: _toggleBookmark,
+                      checklists: _checklists,
+                      onToggleChecklistItem: _toggleChecklistItem,
+                      onResetChecklist: _resetChecklist,
                       onQuestion: _recordQuestion,
                     ),
                     _GuidesTab(
@@ -174,6 +196,9 @@ class _QanoonAppState extends State<QanoonApp> {
                       province: _province,
                       bookmarks: _bookmarks,
                       onToggleBookmark: _toggleBookmark,
+                      checklists: _checklists,
+                      onToggleChecklistItem: _toggleChecklistItem,
+                      onResetChecklist: _resetChecklist,
                     ),
                     _DocumentTab(strings: s),
                     _SavedTab(
@@ -181,16 +206,23 @@ class _QanoonAppState extends State<QanoonApp> {
                       province: _province,
                       bookmarks: _bookmarks,
                       questions: _questions,
+                      checklists: _checklists,
                       onToggleBookmark: _toggleBookmark,
+                      onToggleChecklistItem: _toggleChecklistItem,
+                      onResetChecklist: _resetChecklist,
                       onDeleteQuestion: (q) {
-                        setState(() =>
-                            _questions = _questions.where((x) => x != q).toList());
+                        setState(
+                          () => _questions = _questions
+                              .where((x) => x != q)
+                              .toList(),
+                        );
                         _repo?.saveQuestions(_questions);
                       },
                       onClearAll: () {
                         setState(() {
                           _bookmarks = [];
                           _questions = [];
+                          _checklists = const GuideChecklists.empty();
                         });
                         _repo?.clearAll();
                       },
@@ -205,15 +237,21 @@ class _QanoonAppState extends State<QanoonApp> {
             onDestinationSelected: (i) => setState(() => _tab = i),
             destinations: [
               NavigationDestination(
-                  icon: const Icon(Icons.help_outline), label: s.tabAsk),
+                icon: const Icon(Icons.help_outline),
+                label: s.tabAsk,
+              ),
               NavigationDestination(
-                  icon: const Icon(Icons.menu_book_outlined),
-                  label: s.tabGuides),
+                icon: const Icon(Icons.menu_book_outlined),
+                label: s.tabGuides,
+              ),
               NavigationDestination(
-                  icon: const Icon(Icons.description_outlined),
-                  label: s.tabDocument),
+                icon: const Icon(Icons.description_outlined),
+                label: s.tabDocument,
+              ),
               NavigationDestination(
-                  icon: const Icon(Icons.bookmark_border), label: s.tabSaved),
+                icon: const Icon(Icons.bookmark_border),
+                label: s.tabSaved,
+              ),
             ],
           ),
         ),
@@ -240,7 +278,11 @@ class _DisclaimerBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(color: kCream, fontSize: 12.5, height: 1.35),
+              style: const TextStyle(
+                color: kCream,
+                fontSize: 12.5,
+                height: 1.35,
+              ),
             ),
           ),
         ],
@@ -382,6 +424,9 @@ class _AskTab extends StatefulWidget {
     required this.onSelectProvince,
     required this.bookmarks,
     required this.onToggleBookmark,
+    required this.checklists,
+    required this.onToggleChecklistItem,
+    required this.onResetChecklist,
     required this.onQuestion,
   });
 
@@ -390,6 +435,9 @@ class _AskTab extends StatefulWidget {
   final ValueChanged<String?> onSelectProvince;
   final List<String> bookmarks;
   final ValueChanged<String> onToggleBookmark;
+  final GuideChecklists checklists;
+  final void Function(String guideId, String itemKey) onToggleChecklistItem;
+  final ValueChanged<String> onResetChecklist;
   final void Function(String question, String? guideId) onQuestion;
 
   @override
@@ -412,7 +460,9 @@ class _AskTabState extends State<_AskTab> {
     final results = const QuestionMatcher().match(question);
     setState(() => _results = results);
     widget.onQuestion(
-        question, results.isEmpty ? null : results.first.guide.id);
+      question,
+      results.isEmpty ? null : results.first.guide.id,
+    );
   }
 
   @override
@@ -463,9 +513,13 @@ class _AskTabState extends State<_AskTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(s.noMatchTitle,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 16)),
+                  Text(
+                    s.noMatchTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(s.noMatchBody, style: const TextStyle(height: 1.45)),
                   const SizedBox(height: 12),
@@ -486,9 +540,14 @@ class _AskTabState extends State<_AskTab> {
           ),
         ],
         if (_results != null && _results!.isNotEmpty) ...[
-          Text(s.bestMatch,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 16, color: kNavy)),
+          Text(
+            s.bestMatch,
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              fontSize: 16,
+              color: kNavy,
+            ),
+          ),
           const SizedBox(height: 8),
           _GuideCard(
             guide: _results!.first.guide,
@@ -496,13 +555,19 @@ class _AskTabState extends State<_AskTab> {
             matchedKeywords: _results!.first.matchedKeywords,
             bookmarked: widget.bookmarks.contains(_results!.first.guide.id),
             onToggleBookmark: widget.onToggleBookmark,
+            progress: widget.checklists.progressFor(_results!.first.guide),
             onTap: () => _openGuide(context, _results!.first.guide),
           ),
           if (_results!.length > 1) ...[
             const SizedBox(height: 14),
-            Text(s.alsoRelevant,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w700, fontSize: 16, color: kNavy)),
+            Text(
+              s.alsoRelevant,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: kNavy,
+              ),
+            ),
             const SizedBox(height: 8),
             for (final match in _results!.skip(1))
               Padding(
@@ -513,6 +578,7 @@ class _AskTabState extends State<_AskTab> {
                   matchedKeywords: match.matchedKeywords,
                   bookmarked: widget.bookmarks.contains(match.guide.id),
                   onToggleBookmark: widget.onToggleBookmark,
+                  progress: widget.checklists.progressFor(match.guide),
                   onTap: () => _openGuide(context, match.guide),
                 ),
               ),
@@ -533,6 +599,9 @@ class _AskTabState extends State<_AskTab> {
             province: widget.province,
             bookmarked: widget.bookmarks.contains(guide.id),
             onToggleBookmark: widget.onToggleBookmark,
+            checklists: widget.checklists,
+            onToggleChecklistItem: widget.onToggleChecklistItem,
+            onResetChecklist: widget.onResetChecklist,
           ),
         ),
       ),
@@ -552,12 +621,18 @@ class _GuidesTab extends StatefulWidget {
     required this.province,
     required this.bookmarks,
     required this.onToggleBookmark,
+    required this.checklists,
+    required this.onToggleChecklistItem,
+    required this.onResetChecklist,
   });
 
   final Strings strings;
   final Province? province;
   final List<String> bookmarks;
   final ValueChanged<String> onToggleBookmark;
+  final GuideChecklists checklists;
+  final void Function(String guideId, String itemKey) onToggleChecklistItem;
+  final ValueChanged<String> onResetChecklist;
 
   @override
   State<_GuidesTab> createState() => _GuidesTabState();
@@ -611,17 +686,23 @@ class _GuidesTabState extends State<_GuidesTab> {
                       strings: s,
                       bookmarked: widget.bookmarks.contains(guide.id),
                       onToggleBookmark: widget.onToggleBookmark,
+                      progress: widget.checklists.progressFor(guide),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
                           builder: (_) => Directionality(
-                            textDirection:
-                                s.urdu ? TextDirection.rtl : TextDirection.ltr,
+                            textDirection: s.urdu
+                                ? TextDirection.rtl
+                                : TextDirection.ltr,
                             child: _GuidePage(
                               guide: guide,
                               strings: s,
                               province: widget.province,
                               bookmarked: widget.bookmarks.contains(guide.id),
                               onToggleBookmark: widget.onToggleBookmark,
+                              checklists: widget.checklists,
+                              onToggleChecklistItem:
+                                  widget.onToggleChecklistItem,
+                              onResetChecklist: widget.onResetChecklist,
                             ),
                           ),
                         ),
@@ -643,6 +724,7 @@ class _GuideCard extends StatelessWidget {
     required this.onToggleBookmark,
     required this.onTap,
     this.matchedKeywords,
+    this.progress,
   });
 
   final Guide guide;
@@ -651,6 +733,9 @@ class _GuideCard extends StatelessWidget {
   final ValueChanged<String> onToggleBookmark;
   final VoidCallback onTap;
   final List<String>? matchedKeywords;
+
+  /// (done, total) preparation ticks, shown only once started.
+  final (int, int)? progress;
 
   @override
   Widget build(BuildContext context) {
@@ -667,8 +752,10 @@ class _GuideCard extends StatelessWidget {
               Row(
                 children: [
                   Chip(
-                    label: Text(guide.category(s.urdu),
-                        style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      guide.category(s.urdu),
+                      style: const TextStyle(fontSize: 12),
+                    ),
                     backgroundColor: kCream,
                     side: const BorderSide(color: kGold),
                     visualDensity: VisualDensity.compact,
@@ -684,17 +771,54 @@ class _GuideCard extends StatelessWidget {
                   ),
                 ],
               ),
-              Text(guide.title(s.urdu),
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, fontSize: 17, color: kNavy)),
+              Text(
+                guide.title(s.urdu),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 17,
+                  color: kNavy,
+                ),
+              ),
               const SizedBox(height: 6),
-              Text(guide.summary(s.urdu),
-                  style: const TextStyle(height: 1.45)),
+              Text(guide.summary(s.urdu), style: const TextStyle(height: 1.45)),
+              if (progress != null && progress!.$1 > 0) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.checklist_outlined,
+                      color: kGold,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        s.preparationProgress(progress!.$1, progress!.$2),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF6B5B1E),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: progress!.$2 == 0 ? 0 : progress!.$1 / progress!.$2,
+                  color: kGold,
+                  backgroundColor: kCream,
+                ),
+              ],
               if (matchedKeywords != null && matchedKeywords!.isNotEmpty) ...[
                 const SizedBox(height: 8),
-                Text('${s.matchedOn}: ${matchedKeywords!.join(', ')}',
-                    style: const TextStyle(
-                        fontSize: 12.5, color: Color(0xFF6B5B1E))),
+                Text(
+                  '${s.matchedOn}: ${matchedKeywords!.join(', ')}',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF6B5B1E),
+                  ),
+                ),
               ],
             ],
           ),
@@ -711,6 +835,9 @@ class _GuidePage extends StatefulWidget {
     required this.province,
     required this.bookmarked,
     required this.onToggleBookmark,
+    required this.checklists,
+    required this.onToggleChecklistItem,
+    required this.onResetChecklist,
   });
 
   final Guide guide;
@@ -718,6 +845,9 @@ class _GuidePage extends StatefulWidget {
   final Province? province;
   final bool bookmarked;
   final ValueChanged<String> onToggleBookmark;
+  final GuideChecklists checklists;
+  final void Function(String guideId, String itemKey) onToggleChecklistItem;
+  final ValueChanged<String> onResetChecklist;
 
   @override
   State<_GuidePage> createState() => _GuidePageState();
@@ -725,6 +855,17 @@ class _GuidePage extends StatefulWidget {
 
 class _GuidePageState extends State<_GuidePage> {
   late bool _bookmarked = widget.bookmarked;
+  late GuideChecklists _checklists = widget.checklists;
+
+  void _toggleItem(String itemKey) {
+    setState(() => _checklists = _checklists.toggle(widget.guide.id, itemKey));
+    widget.onToggleChecklistItem(widget.guide.id, itemKey);
+  }
+
+  void _resetTicks() {
+    setState(() => _checklists = _checklists.withoutGuide(widget.guide.id));
+    widget.onResetChecklist(widget.guide.id);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -736,8 +877,10 @@ class _GuidePageState extends State<_GuidePage> {
         actions: [
           IconButton(
             tooltip: _bookmarked ? s.bookmarked : s.bookmark,
-            icon: Icon(_bookmarked ? Icons.bookmark : Icons.bookmark_border,
-                color: kGold),
+            icon: Icon(
+              _bookmarked ? Icons.bookmark : Icons.bookmark_border,
+              color: kGold,
+            ),
             onPressed: () {
               setState(() => _bookmarked = !_bookmarked);
               widget.onToggleBookmark(guide.id);
@@ -754,44 +897,143 @@ class _GuidePageState extends State<_GuidePage> {
             side: const BorderSide(color: kGold),
           ),
           const SizedBox(height: 12),
-          Text(guide.summary(s.urdu),
-              style: const TextStyle(fontSize: 16, height: 1.5)),
+          Text(
+            guide.summary(s.urdu),
+            style: const TextStyle(fontSize: 16, height: 1.5),
+          ),
           const SizedBox(height: 14),
           _ProvinceNote(strings: s, province: widget.province),
+          const SizedBox(height: 16),
+          Builder(
+            builder: (context) {
+              final (done, total) = _checklists.progressFor(guide);
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.checklist_outlined, color: kGold),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.preparationTitle,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
+                                color: kNavy,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            s.preparationProgress(done, total),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF6B5B1E),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: total == 0 ? 0 : done / total,
+                        color: kGold,
+                        backgroundColor: kCream,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        s.preparationHint,
+                        style: const TextStyle(height: 1.45),
+                      ),
+                      if (done > 0) ...[
+                        const SizedBox(height: 6),
+                        TextButton.icon(
+                          onPressed: _resetTicks,
+                          icon: const Icon(Icons.restart_alt_outlined),
+                          label: Text(s.resetChecklist),
+                          style: TextButton.styleFrom(foregroundColor: kNavy),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
           const SizedBox(height: 20),
           _SectionTitle(s.stepsTitle),
           for (var i = 0; i < guide.steps(s.urdu).length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CircleAvatar(
                     radius: 13,
                     backgroundColor: kNavy,
-                    child: Text('${i + 1}',
-                        style: const TextStyle(
-                            color: kCream, fontSize: 12, fontWeight: FontWeight.w700)),
+                    child: Text(
+                      '${i + 1}',
+                      style: const TextStyle(
+                        color: kCream,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: 6),
                   Expanded(
-                    child: Text(guide.steps(s.urdu)[i],
-                        style: const TextStyle(height: 1.45)),
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        guide.steps(s.urdu)[i],
+                        style: const TextStyle(height: 1.45),
+                      ),
+                    ),
+                  ),
+                  Checkbox(
+                    value: _checklists.isChecked(
+                      guide.id,
+                      GuideChecklists.stepKey(i),
+                    ),
+                    activeColor: kNavy,
+                    onChanged: (_) => _toggleItem(GuideChecklists.stepKey(i)),
                   ),
                 ],
               ),
             ),
           const SizedBox(height: 10),
           _SectionTitle(s.documentsTitle),
-          for (final doc in guide.documents(s.urdu))
+          for (var i = 0; i < guide.documents(s.urdu).length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 4),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.folder_outlined, color: kGold, size: 20),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 2),
+                    child: Icon(Icons.folder_outlined, color: kGold, size: 20),
+                  ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(doc, style: const TextStyle(height: 1.45))),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(
+                        guide.documents(s.urdu)[i],
+                        style: const TextStyle(height: 1.45),
+                      ),
+                    ),
+                  ),
+                  Checkbox(
+                    value: _checklists.isChecked(
+                      guide.id,
+                      GuideChecklists.documentKey(i),
+                    ),
+                    activeColor: kNavy,
+                    onChanged: (_) =>
+                        _toggleItem(GuideChecklists.documentKey(i)),
+                  ),
                 ],
               ),
             ),
@@ -812,11 +1054,15 @@ class _GuidePageState extends State<_GuidePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(s.cautionTitle,
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(
+                        s.cautionTitle,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 4),
-                      Text(guide.caution(s.urdu),
-                          style: const TextStyle(height: 1.45)),
+                      Text(
+                        guide.caution(s.urdu),
+                        style: const TextStyle(height: 1.45),
+                      ),
                     ],
                   ),
                 ),
@@ -824,8 +1070,14 @@ class _GuidePageState extends State<_GuidePage> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(s.disclaimer,
-              style: const TextStyle(fontSize: 12.5, height: 1.4, color: Colors.black54)),
+          Text(
+            s.disclaimer,
+            style: const TextStyle(
+              fontSize: 12.5,
+              height: 1.4,
+              color: Colors.black54,
+            ),
+          ),
         ],
       ),
     );
@@ -840,9 +1092,14 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
-      child: Text(text,
-          style: const TextStyle(
-              fontWeight: FontWeight.w700, fontSize: 17, color: kNavy)),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontWeight: FontWeight.w700,
+          fontSize: 17,
+          color: kNavy,
+        ),
+      ),
     );
   }
 }
@@ -870,8 +1127,9 @@ class _DocumentTabState extends State<_DocumentTab> {
   }
 
   void _analyse() {
-    setState(() =>
-        _findings = const DocumentExplainer().analyse(_controller.text));
+    setState(
+      () => _findings = const DocumentExplainer().analyse(_controller.text),
+    );
   }
 
   @override
@@ -932,30 +1190,47 @@ class _DocumentTabState extends State<_DocumentTab> {
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(s.nothingFound,
-                    style: const TextStyle(height: 1.45)),
+                child: Text(
+                  s.nothingFound,
+                  style: const TextStyle(height: 1.45),
+                ),
               ),
             )
           else ...[
             _FindingSection(
-                title: s.datesFound, items: f.dates, noneLabel: s.noneLabel),
+              title: s.datesFound,
+              items: f.dates,
+              noneLabel: s.noneLabel,
+            ),
             _FindingSection(
-                title: s.amountsFound, items: f.amounts, noneLabel: s.noneLabel),
+              title: s.amountsFound,
+              items: f.amounts,
+              noneLabel: s.noneLabel,
+            ),
             _FindingSection(
-                title: s.deadlinesFound,
-                items: f.deadlines,
-                noneLabel: s.noneLabel),
+              title: s.deadlinesFound,
+              items: f.deadlines,
+              noneLabel: s.noneLabel,
+            ),
             _FindingSection(
-                title: s.clausesFound,
-                items: f.clauseKeywords,
-                noneLabel: s.noneLabel),
+              title: s.clausesFound,
+              items: f.clauseKeywords,
+              noneLabel: s.noneLabel,
+            ),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.visibility_off_outlined, color: kGold),
+                leading: const Icon(
+                  Icons.visibility_off_outlined,
+                  color: kGold,
+                ),
                 title: Text(s.cnicFound),
-                trailing: Text('${f.maskedCnicCount}',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 16)),
+                trailing: Text(
+                  '${f.maskedCnicCount}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
+                ),
               ),
             ),
           ],
@@ -967,10 +1242,15 @@ class _DocumentTabState extends State<_DocumentTab> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.check_circle_outline, color: kGold, size: 20),
+                  const Icon(
+                    Icons.check_circle_outline,
+                    color: kGold,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
-                      child: Text(item, style: const TextStyle(height: 1.45))),
+                    child: Text(item, style: const TextStyle(height: 1.45)),
+                  ),
                 ],
               ),
             ),
@@ -1001,9 +1281,13 @@ class _FindingSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w700, color: kNavy)),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: kNavy,
+                ),
+              ),
               const SizedBox(height: 8),
               if (items.isEmpty)
                 Text(noneLabel, style: const TextStyle(color: Colors.black54))
@@ -1038,7 +1322,10 @@ class _SavedTab extends StatelessWidget {
     required this.province,
     required this.bookmarks,
     required this.questions,
+    required this.checklists,
     required this.onToggleBookmark,
+    required this.onToggleChecklistItem,
+    required this.onResetChecklist,
     required this.onDeleteQuestion,
     required this.onClearAll,
   });
@@ -1047,7 +1334,10 @@ class _SavedTab extends StatelessWidget {
   final Province? province;
   final List<String> bookmarks;
   final List<SavedQuestion> questions;
+  final GuideChecklists checklists;
   final ValueChanged<String> onToggleBookmark;
+  final void Function(String guideId, String itemKey) onToggleChecklistItem;
+  final ValueChanged<String> onResetChecklist;
   final ValueChanged<SavedQuestion> onDeleteQuestion;
   final VoidCallback onClearAll;
 
@@ -1058,9 +1348,45 @@ class _SavedTab extends StatelessWidget {
         .map(guideById)
         .whereType<Guide>()
         .toList();
+    final inProgress = checklists.guidesInProgress(kGuides);
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _SectionTitle(s.preparationTitle),
+        if (inProgress.isEmpty)
+          Text(s.preparationNone, style: const TextStyle(height: 1.45))
+        else
+          for (final guide in inProgress)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _GuideCard(
+                guide: guide,
+                strings: s,
+                bookmarked: bookmarks.contains(guide.id),
+                onToggleBookmark: onToggleBookmark,
+                progress: checklists.progressFor(guide),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => Directionality(
+                      textDirection: s.urdu
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
+                      child: _GuidePage(
+                        guide: guide,
+                        strings: s,
+                        province: province,
+                        bookmarked: bookmarks.contains(guide.id),
+                        onToggleBookmark: onToggleBookmark,
+                        checklists: checklists,
+                        onToggleChecklistItem: onToggleChecklistItem,
+                        onResetChecklist: onResetChecklist,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        const SizedBox(height: 18),
         _SectionTitle(s.savedBookmarks),
         if (bookmarkedGuides.isEmpty)
           Text(s.noBookmarks, style: const TextStyle(height: 1.45))
@@ -1073,17 +1399,22 @@ class _SavedTab extends StatelessWidget {
                 strings: s,
                 bookmarked: true,
                 onToggleBookmark: onToggleBookmark,
+                progress: checklists.progressFor(guide),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
                     builder: (_) => Directionality(
-                      textDirection:
-                          s.urdu ? TextDirection.rtl : TextDirection.ltr,
+                      textDirection: s.urdu
+                          ? TextDirection.rtl
+                          : TextDirection.ltr,
                       child: _GuidePage(
                         guide: guide,
                         strings: s,
                         province: province,
                         bookmarked: true,
                         onToggleBookmark: onToggleBookmark,
+                        checklists: checklists,
+                        onToggleChecklistItem: onToggleChecklistItem,
+                        onResetChecklist: onResetChecklist,
                       ),
                     ),
                   ),
@@ -1103,7 +1434,7 @@ class _SavedTab extends StatelessWidget {
                   q.guideId == null
                       ? s.noGuideMatchedShort
                       : (guideById(q.guideId!)?.title(s.urdu) ??
-                          s.noGuideMatchedShort),
+                            s.noGuideMatchedShort),
                 ),
                 trailing: IconButton(
                   tooltip: s.deleteLabel,
@@ -1112,13 +1443,17 @@ class _SavedTab extends StatelessWidget {
                 ),
               ),
             ),
-        if (bookmarks.isNotEmpty || questions.isNotEmpty) ...[
+        if (bookmarks.isNotEmpty ||
+            questions.isNotEmpty ||
+            !checklists.isEmpty) ...[
           const SizedBox(height: 14),
           OutlinedButton.icon(
             onPressed: onClearAll,
             icon: const Icon(Icons.delete_sweep_outlined),
             label: Text(s.clearAll),
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.red.shade800),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Colors.red.shade800,
+            ),
           ),
         ],
         const SizedBox(height: 24),
@@ -1131,8 +1466,10 @@ class _SavedTab extends StatelessWidget {
         _SectionTitle(s.aboutTitle),
         Text(s.aboutBody, style: const TextStyle(height: 1.5)),
         const SizedBox(height: 10),
-        Text('${s.appName} ${s.version}',
-            style: const TextStyle(color: Colors.black54)),
+        Text(
+          '${s.appName} ${s.version}',
+          style: const TextStyle(color: Colors.black54),
+        ),
       ],
     );
   }
