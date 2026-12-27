@@ -8,13 +8,13 @@ QanoonAI explains, in simple English and Urdu, what generally happens next,
 what to write down, which documents to keep, and where people generally go —
 without needing internet, an account, or a law degree.
 
-> **Honest limits, up front:** despite the name, v0.3.0 has **no AI model**
+> **Honest limits, up front:** despite the name, v0.4.0 has **no AI model**
 > and **no lawyer**. It is a rule-based organiser of general legal
 > information. It is **not legal advice for a specific case**. Laws vary by
 > province and change over time. For a real case, consult a licensed lawyer
 > or a legal aid organisation.
 
-## Features (v0.3.0)
+## Features (v0.4.0)
 
 - **Ask** — type a question in English, Roman Urdu or Urdu script. A
   transparent keyword matcher ranks the built-in guides and shows which words
@@ -37,7 +37,7 @@ without needing internet, an account, or a law degree.
   are counted but masked and never displayed. A checklist of questions to ask
   before signing or replying is included, plus a clearly labelled sample
   document. It highlights patterns only; it does not interpret legal effect.
-- **Province selection** (new in v0.3.0): choose Punjab, Sindh, Khyber
+- **Province selection**: choose Punjab, Sindh, Khyber
   Pakhtunkhwa, Balochistan, Gilgit-Baltistan, Azad Jammu and Kashmir, or
   Islamabad Capital Territory on the Ask tab. The choice is saved on the
   device, shown on the Saved tab, and every guide then carries a note for
@@ -46,6 +46,13 @@ without needing internet, an account, or a law degree.
   prompt you to select one instead of pretending one rule fits everywhere.
   Notes stay general: no statute sections, fees, timelines or promised
   outcomes are stated for any province.
+- **Preparation checklist** (new in v0.4.0): every guide's practical steps
+  and documents-to-keep can be ticked off as you do them or gather them.
+  Progress (for example, 3 of 9 done) shows on the guide, on its card in
+  the lists, and in a Your preparation section on the Saved tab, with a
+  per-guide reset. Ticks are saved only on your device and apply in both
+  English and Urdu. A tick only records what you say is done; it is not a
+  judgement that a step is legally complete.
 - **Saved** — bookmarked guides and your question history, stored only on
   your device (SharedPreferences), with delete and clear-all.
 - **English / اردو toggle** with full right-to-left layout for Urdu,
@@ -79,7 +86,7 @@ flutter test           # unit + widget tests
 flutter build web --release
 ```
 
-## Roadmap (not in v0.3.0)
+## Roadmap (not in v0.4.0)
 
 - More guides as real needs come up, general information only.
 - Deeper province notes only where they can be verified from official sources.
