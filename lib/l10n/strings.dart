@@ -6,7 +6,7 @@ class Strings {
   final bool urdu;
 
   String get appName => 'QanoonAI';
-  String get version => 'v0.4.0';
+  String get version => 'v0.5.0';
 
   String get disclaimer => urdu
       ? 'عمومی قانونی معلومات — قانونی مشورہ نہیں۔ اس ورژن میں کوئی AI ماڈل یا '
@@ -131,14 +131,45 @@ class Strings {
   String get resetChecklist =>
       urdu ? 'اس رہنمائی کے نشان صاف کریں' : 'Reset ticks for this guide';
 
+  String get datesTitle => urdu ? 'اہم تاریخیں' : 'Important dates';
+  String get datesHint => urdu
+      ? 'اپنے معاملے کی تاریخیں یہاں لکھیں، جیسے نوٹس پر لکھی عدالت کی '
+            'تاریخ۔ ایپ صرف آپ کی لکھی تاریخ محفوظ کرتی ہے۔ یہ کوئی قانونی '
+            'میعاد خود نہیں نکالتی اور کوئی یاد دہانی نہیں بھیجتی۔'
+      : 'Write down dates for your own matter, such as a court date '
+            'printed on a notice. The app only saves the date you enter. '
+            'It does not work out any legal deadline and sends no reminder.';
+  String get dateTitleHint =>
+      urdu ? 'تاریخ کا نام لکھیں' : 'Name this date';
+  String get dateNoteHint =>
+      urdu ? 'نوٹ (اختیاری)' : 'Note (optional)';
+  String get datePickLabel => urdu ? 'تاریخ منتخب کریں' : 'Choose date';
+  String get dateAddButton => urdu ? 'تاریخ شامل کریں' : 'Add date';
+  String get dateTitleRequired => urdu
+      ? 'پہلے تاریخ کا نام لکھیں۔'
+      : 'Write a name for this date first.';
+  String get datesNone => urdu
+      ? 'ابھی کوئی تاریخ محفوظ نہیں۔'
+      : 'No dates saved yet.';
+  String datesUpcoming(int count) => urdu
+      ? 'آنے والی تاریخیں: $count'
+      : 'Upcoming dates: $count';
+  String dateRelative(int days) {
+    if (days == 0) return urdu ? 'آج' : 'Today';
+    if (days == 1) return urdu ? 'کل' : 'Tomorrow';
+    if (days == -1) return urdu ? 'گزشتہ کل' : 'Yesterday';
+    if (days > 1) return urdu ? '$days دن بعد' : 'In $days days';
+    return urdu ? '${-days} دن پہلے' : '${-days} days ago';
+  }
+
   String get aboutTitle => urdu ? 'اس ایپ کے بارے میں' : 'About this app';
   String get aboutBody => urdu
       ? 'قانون AI پاکستان کے لیے بنائی گئی آف لائن قانونی معلومات کی ایپ ہے۔ '
-            'نام کے باوجود v0.4.0 میں کوئی AI ماڈل نہیں ہے: یہ اصولوں پر مبنی '
+            'نام کے باوجود v0.5.0 میں کوئی AI ماڈل نہیں ہے: یہ اصولوں پر مبنی '
             'رہنمائیوں سے سوال ملاتی ہے۔ یہ وکیل نہیں ہے اور کسی خاص مقدمے کا '
             'مشورہ نہیں دیتی۔'
       : 'QanoonAI is a Pakistan-first, offline legal-information organiser. '
-            'Despite the name, v0.4.0 has no AI model: it matches questions to '
+            'Despite the name, v0.5.0 has no AI model: it matches questions to '
             'rule-based guides. It is not a lawyer and does not advise on a '
             'specific case.';
 }
