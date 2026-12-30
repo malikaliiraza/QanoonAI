@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/important_date.dart';
 import 'guide_checklist.dart';
 
 /// A question the user asked, kept in history with the guide it matched.
@@ -40,8 +41,8 @@ class SavedQuestion {
   }
 }
 
-/// Persists bookmarks, question history, language, province choice and
-/// guide preparation checklists on
+/// Persists bookmarks, question history, language, province choice,
+/// guide preparation checklists and important dates on
 /// the device.
 /// Corrupt stored data loads as empty instead of crashing.
 class SavedRepository {
@@ -54,6 +55,7 @@ class SavedRepository {
   static const String languageKey = 'qanoon_language_urdu';
   static const String provinceKey = 'qanoon_province_id';
   static const String checklistsKey = 'qanoon_guide_checklists';
+  static const String importantDatesKey = 'qanoon_important_dates';
 
   static Future<SavedRepository> open() async =>
       SavedRepository(await SharedPreferences.getInstance());
@@ -142,9 +144,34 @@ class SavedRepository {
   Future<void> saveChecklists(GuideChecklists checklists) =>
       _prefs.setString(checklistsKey, jsonEncode(checklists.toJson()));
 
+
+  // --- Important dates -----------------------------------------------------
+
+  List<ImportantDate> loadImportantDates() {
+    try {
+      final raw = _prefs.getString(importantDatesKey);
+      if (raw == null || raw.isEmpty) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded
+          .map(ImportantDate.fromJson)
+          .whereType<ImportantDate>()
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveImportantDates(List<ImportantDate> dates) =>
+      _prefs.setString(
+        importantDatesKey,
+        jsonEncode(dates.map((d) => d.toJson()).toList()),
+      );
+
   Future<void> clearAll() async {
     await _prefs.remove(bookmarksKey);
     await _prefs.remove(questionsKey);
     await _prefs.remove(checklistsKey);
+    await _prefs.remove(importantDatesKey);
   }
 }
