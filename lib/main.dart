@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'data/guides.dart';
 import 'l10n/strings.dart';
 import 'models/guide.dart';
+import 'models/important_date.dart';
 import 'models/province.dart';
 import 'services/document_explainer.dart';
 import 'services/guide_checklist.dart';
@@ -39,6 +40,7 @@ class _QanoonAppState extends State<QanoonApp> {
   List<SavedQuestion> _questions = [];
   String? _provinceId;
   GuideChecklists _checklists = const GuideChecklists.empty();
+  List<ImportantDate> _importantDates = [];
 
   @override
   void initState() {
@@ -56,6 +58,7 @@ class _QanoonAppState extends State<QanoonApp> {
       _questions = repo.loadQuestions();
       _provinceId = provinceById(repo.loadProvinceId())?.id;
       _checklists = repo.loadChecklists();
+      _importantDates = repo.loadImportantDates();
     });
   }
 
@@ -92,6 +95,20 @@ class _QanoonAppState extends State<QanoonApp> {
   void _resetChecklist(String guideId) {
     setState(() => _checklists = _checklists.withoutGuide(guideId));
     _repo?.saveChecklists(_checklists);
+  }
+
+  void _addImportantDate(ImportantDate entry) {
+    setState(() => _importantDates = [..._importantDates, entry]);
+    _repo?.saveImportantDates(_importantDates);
+  }
+
+  void _deleteImportantDate(ImportantDate entry) {
+    setState(
+      () => _importantDates = _importantDates
+          .where((d) => d.id != entry.id)
+          .toList(),
+    );
+    _repo?.saveImportantDates(_importantDates);
   }
 
   void _recordQuestion(String question, String? guideId) {
@@ -207,6 +224,9 @@ class _QanoonAppState extends State<QanoonApp> {
                       bookmarks: _bookmarks,
                       questions: _questions,
                       checklists: _checklists,
+                      importantDates: _importantDates,
+                      onAddImportantDate: _addImportantDate,
+                      onDeleteImportantDate: _deleteImportantDate,
                       onToggleBookmark: _toggleBookmark,
                       onToggleChecklistItem: _toggleChecklistItem,
                       onResetChecklist: _resetChecklist,
@@ -223,6 +243,7 @@ class _QanoonAppState extends State<QanoonApp> {
                           _bookmarks = [];
                           _questions = [];
                           _checklists = const GuideChecklists.empty();
+                          _importantDates = [];
                         });
                         _repo?.clearAll();
                       },
@@ -1323,6 +1344,9 @@ class _SavedTab extends StatelessWidget {
     required this.bookmarks,
     required this.questions,
     required this.checklists,
+    required this.importantDates,
+    required this.onAddImportantDate,
+    required this.onDeleteImportantDate,
     required this.onToggleBookmark,
     required this.onToggleChecklistItem,
     required this.onResetChecklist,
@@ -1335,6 +1359,9 @@ class _SavedTab extends StatelessWidget {
   final List<String> bookmarks;
   final List<SavedQuestion> questions;
   final GuideChecklists checklists;
+  final List<ImportantDate> importantDates;
+  final ValueChanged<ImportantDate> onAddImportantDate;
+  final ValueChanged<ImportantDate> onDeleteImportantDate;
   final ValueChanged<String> onToggleBookmark;
   final void Function(String guideId, String itemKey) onToggleChecklistItem;
   final ValueChanged<String> onResetChecklist;
@@ -1352,6 +1379,13 @@ class _SavedTab extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _ImportantDatesSection(
+          strings: s,
+          dates: importantDates,
+          onAdd: onAddImportantDate,
+          onDelete: onDeleteImportantDate,
+        ),
+        const SizedBox(height: 18),
         _SectionTitle(s.preparationTitle),
         if (inProgress.isEmpty)
           Text(s.preparationNone, style: const TextStyle(height: 1.45))
@@ -1445,6 +1479,7 @@ class _SavedTab extends StatelessWidget {
             ),
         if (bookmarks.isNotEmpty ||
             questions.isNotEmpty ||
+            importantDates.isNotEmpty ||
             !checklists.isEmpty) ...[
           const SizedBox(height: 14),
           OutlinedButton.icon(
@@ -1470,6 +1505,153 @@ class _SavedTab extends StatelessWidget {
           '${s.appName} ${s.version}',
           style: const TextStyle(color: Colors.black54),
         ),
+      ],
+    );
+  }
+}
+
+class _ImportantDatesSection extends StatefulWidget {
+  const _ImportantDatesSection({
+    required this.strings,
+    required this.dates,
+    required this.onAdd,
+    required this.onDelete,
+  });
+
+  final Strings strings;
+  final List<ImportantDate> dates;
+  final ValueChanged<ImportantDate> onAdd;
+  final ValueChanged<ImportantDate> onDelete;
+
+  @override
+  State<_ImportantDatesSection> createState() => _ImportantDatesSectionState();
+}
+
+class _ImportantDatesSectionState extends State<_ImportantDatesSection> {
+  final _titleController = TextEditingController();
+  final _noteController = TextEditingController();
+  DateTime _selectedDate = DateTime.now();
+  String? _error;
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 10),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  void _add() {
+    final s = widget.strings;
+    final title = _titleController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = s.dateTitleRequired);
+      return;
+    }
+    widget.onAdd(
+      ImportantDate(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        title: title,
+        date: DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+        ),
+        note: _noteController.text.trim(),
+      ),
+    );
+    setState(() {
+      _error = null;
+      _titleController.clear();
+      _noteController.clear();
+      _selectedDate = DateTime.now();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.strings;
+    final today = DateTime.now();
+    final sorted = sortImportantDates(widget.dates, today);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(s.datesTitle),
+        Text(s.datesHint, style: const TextStyle(height: 1.45)),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _titleController,
+          decoration: InputDecoration(
+            hintText: s.dateTitleHint,
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextField(
+          controller: _noteController,
+          decoration: InputDecoration(
+            hintText: s.dateNoteHint,
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            OutlinedButton.icon(
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text('${s.datePickLabel}: ${dateKey(_selectedDate)}'),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(onPressed: _add, child: Text(s.dateAddButton)),
+          ],
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: Colors.red.shade800)),
+        ],
+        const SizedBox(height: 12),
+        if (sorted.isEmpty)
+          Text(s.datesNone, style: const TextStyle(height: 1.45))
+        else ...[
+          Text(
+            s.datesUpcoming(upcomingCount(widget.dates, today)),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          for (final entry in sorted)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.event_outlined, color: kNavy),
+                title: Text(entry.title),
+                subtitle: Text(
+                  [
+                    '${dateKey(entry.date)}  ${s.dateRelative(daysFromToday(entry.date, today))}',
+                    if (entry.note.isNotEmpty) entry.note,
+                  ].join('\n'),
+                ),
+                trailing: IconButton(
+                  tooltip: s.deleteLabel,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => widget.onDelete(entry),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }
