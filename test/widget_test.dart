@@ -17,7 +17,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(find.text('QanoonAI'), findsOneWidget);
-    expect(find.text('v0.4.0'), findsOneWidget);
+    expect(find.text('v0.5.0'), findsOneWidget);
     expect(find.textContaining('not legal advice'), findsOneWidget);
     expect(find.textContaining('no AI model'), findsOneWidget);
   });
@@ -196,5 +196,35 @@ void main() {
     await tester.tap(find.text('Reset ticks for this guide'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Preparation: 0 of'), findsOneWidget);
+  });
+
+  testWidgets('important date can be added on the Saved tab', (tester) async {
+    tester.view.physicalSize = const Size(1200, 4200);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester);
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Important dates'), findsOneWidget);
+    expect(find.text('No dates saved yet.'), findsOneWidget);
+
+    // Empty title is refused with a clear message.
+    await tester.tap(find.text('Add date'));
+    await tester.pumpAndSettle();
+    expect(find.text('Write a name for this date first.'), findsOneWidget);
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Name this date'),
+      'Court date on notice',
+    );
+    await tester.tap(find.text('Add date'));
+    await tester.pumpAndSettle();
+    expect(find.text('Court date on notice'), findsOneWidget);
+    expect(find.textContaining('Today'), findsOneWidget);
+    expect(find.text('Upcoming dates: 1'), findsOneWidget);
+    expect(
+      find.textContaining('does not work out any legal deadline'),
+      findsOneWidget,
+    );
   });
 }
