@@ -6,6 +6,7 @@ import 'l10n/strings.dart';
 import 'models/guide.dart';
 import 'models/important_date.dart';
 import 'models/province.dart';
+import 'models/visit_entry.dart';
 import 'services/document_explainer.dart';
 import 'services/guide_checklist.dart';
 import 'services/question_matcher.dart';
@@ -41,6 +42,7 @@ class _QanoonAppState extends State<QanoonApp> {
   String? _provinceId;
   GuideChecklists _checklists = const GuideChecklists.empty();
   List<ImportantDate> _importantDates = [];
+  List<VisitEntry> _visitEntries = [];
 
   @override
   void initState() {
@@ -59,6 +61,7 @@ class _QanoonAppState extends State<QanoonApp> {
       _provinceId = provinceById(repo.loadProvinceId())?.id;
       _checklists = repo.loadChecklists();
       _importantDates = repo.loadImportantDates();
+      _visitEntries = repo.loadVisitEntries();
     });
   }
 
@@ -109,6 +112,19 @@ class _QanoonAppState extends State<QanoonApp> {
           .toList(),
     );
     _repo?.saveImportantDates(_importantDates);
+  }
+
+  void _addVisitEntry(VisitEntry entry) {
+    setState(() => _visitEntries = [..._visitEntries, entry]);
+    _repo?.saveVisitEntries(_visitEntries);
+  }
+
+  void _deleteVisitEntry(VisitEntry entry) {
+    setState(
+      () =>
+          _visitEntries = _visitEntries.where((e) => e.id != entry.id).toList(),
+    );
+    _repo?.saveVisitEntries(_visitEntries);
   }
 
   void _recordQuestion(String question, String? guideId) {
@@ -227,6 +243,9 @@ class _QanoonAppState extends State<QanoonApp> {
                       importantDates: _importantDates,
                       onAddImportantDate: _addImportantDate,
                       onDeleteImportantDate: _deleteImportantDate,
+                      visitEntries: _visitEntries,
+                      onAddVisitEntry: _addVisitEntry,
+                      onDeleteVisitEntry: _deleteVisitEntry,
                       onToggleBookmark: _toggleBookmark,
                       onToggleChecklistItem: _toggleChecklistItem,
                       onResetChecklist: _resetChecklist,
@@ -244,6 +263,7 @@ class _QanoonAppState extends State<QanoonApp> {
                           _questions = [];
                           _checklists = const GuideChecklists.empty();
                           _importantDates = [];
+                          _visitEntries = [];
                         });
                         _repo?.clearAll();
                       },
@@ -1347,6 +1367,9 @@ class _SavedTab extends StatelessWidget {
     required this.importantDates,
     required this.onAddImportantDate,
     required this.onDeleteImportantDate,
+    required this.visitEntries,
+    required this.onAddVisitEntry,
+    required this.onDeleteVisitEntry,
     required this.onToggleBookmark,
     required this.onToggleChecklistItem,
     required this.onResetChecklist,
@@ -1362,6 +1385,9 @@ class _SavedTab extends StatelessWidget {
   final List<ImportantDate> importantDates;
   final ValueChanged<ImportantDate> onAddImportantDate;
   final ValueChanged<ImportantDate> onDeleteImportantDate;
+  final List<VisitEntry> visitEntries;
+  final ValueChanged<VisitEntry> onAddVisitEntry;
+  final ValueChanged<VisitEntry> onDeleteVisitEntry;
   final ValueChanged<String> onToggleBookmark;
   final void Function(String guideId, String itemKey) onToggleChecklistItem;
   final ValueChanged<String> onResetChecklist;
@@ -1384,6 +1410,13 @@ class _SavedTab extends StatelessWidget {
           dates: importantDates,
           onAdd: onAddImportantDate,
           onDelete: onDeleteImportantDate,
+        ),
+        const SizedBox(height: 18),
+        _VisitLogSection(
+          strings: s,
+          entries: visitEntries,
+          onAdd: onAddVisitEntry,
+          onDelete: onDeleteVisitEntry,
         ),
         const SizedBox(height: 18),
         _SectionTitle(s.preparationTitle),
@@ -1480,6 +1513,7 @@ class _SavedTab extends StatelessWidget {
         if (bookmarks.isNotEmpty ||
             questions.isNotEmpty ||
             importantDates.isNotEmpty ||
+            visitEntries.isNotEmpty ||
             !checklists.isEmpty) ...[
           const SizedBox(height: 14),
           OutlinedButton.icon(
@@ -1642,6 +1676,168 @@ class _ImportantDatesSectionState extends State<_ImportantDatesSection> {
                   [
                     '${dateKey(entry.date)}  ${s.dateRelative(daysFromToday(entry.date, today))}',
                     if (entry.note.isNotEmpty) entry.note,
+                  ].join('\n'),
+                ),
+                trailing: IconButton(
+                  tooltip: s.deleteLabel,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => widget.onDelete(entry),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _VisitLogSection extends StatefulWidget {
+  const _VisitLogSection({
+    required this.strings,
+    required this.entries,
+    required this.onAdd,
+    required this.onDelete,
+  });
+
+  final Strings strings;
+  final List<VisitEntry> entries;
+  final ValueChanged<VisitEntry> onAdd;
+  final ValueChanged<VisitEntry> onDelete;
+
+  @override
+  State<_VisitLogSection> createState() => _VisitLogSectionState();
+}
+
+class _VisitLogSectionState extends State<_VisitLogSection> {
+  final _placeController = TextEditingController();
+  final _personController = TextEditingController();
+  final _noteController = TextEditingController();
+  final _nextStepController = TextEditingController();
+  DateTime _selectedDate = DateTime.now();
+  String? _error;
+
+  @override
+  void dispose() {
+    _placeController.dispose();
+    _personController.dispose();
+    _noteController.dispose();
+    _nextStepController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(now.year - 10),
+      lastDate: DateTime(now.year + 5),
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedDate = picked);
+    }
+  }
+
+  void _add() {
+    final s = widget.strings;
+    final place = _placeController.text.trim();
+    if (place.isEmpty) {
+      setState(() => _error = s.visitPlaceRequired);
+      return;
+    }
+    widget.onAdd(
+      VisitEntry(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        place: place,
+        date: DateTime(
+          _selectedDate.year,
+          _selectedDate.month,
+          _selectedDate.day,
+        ),
+        person: _personController.text.trim(),
+        note: _noteController.text.trim(),
+        nextStep: _nextStepController.text.trim(),
+      ),
+    );
+    setState(() {
+      _error = null;
+      _placeController.clear();
+      _personController.clear();
+      _noteController.clear();
+      _nextStepController.clear();
+      _selectedDate = DateTime.now();
+    });
+  }
+
+  Widget _field(TextEditingController controller, String hint) {
+    return TextField(
+      controller: controller,
+      decoration: InputDecoration(
+        hintText: hint,
+        border: const OutlineInputBorder(),
+        isDense: true,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.strings;
+    final sorted = sortVisitEntries(widget.entries);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _SectionTitle(s.visitTitle),
+        Text(s.visitHint, style: const TextStyle(height: 1.45)),
+        const SizedBox(height: 10),
+        _field(_placeController, s.visitPlaceHint),
+        const SizedBox(height: 8),
+        _field(_personController, s.visitPersonHint),
+        const SizedBox(height: 8),
+        _field(_noteController, s.visitNoteHint),
+        const SizedBox(height: 8),
+        _field(_nextStepController, s.visitNextStepHint),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text('${s.datePickLabel}: ${dateKey(_selectedDate)}'),
+            ),
+            FilledButton(onPressed: _add, child: Text(s.visitAddButton)),
+          ],
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          Text(_error!, style: TextStyle(color: Colors.red.shade800)),
+        ],
+        const SizedBox(height: 12),
+        if (sorted.isEmpty)
+          Text(s.visitNone, style: const TextStyle(height: 1.45))
+        else ...[
+          Text(
+            s.visitCount(visitEntryCount(widget.entries)),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 8),
+          for (final entry in sorted)
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.place_outlined, color: kNavy),
+                title: Text(entry.place),
+                subtitle: Text(
+                  [
+                    dateKey(entry.date),
+                    if (entry.person.isNotEmpty)
+                      '${s.visitPersonLabel}: ${entry.person}',
+                    if (entry.note.isNotEmpty)
+                      '${s.visitNoteLabel}: ${entry.note}',
+                    if (entry.nextStep.isNotEmpty)
+                      '${s.visitNextStepLabel}: ${entry.nextStep}',
                   ].join('\n'),
                 ),
                 trailing: IconButton(
