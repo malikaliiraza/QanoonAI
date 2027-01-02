@@ -8,13 +8,13 @@ QanoonAI explains, in simple English and Urdu, what generally happens next,
 what to write down, which documents to keep, and where people generally go : 
 without needing internet, an account, or a law degree.
 
-> **Honest limits, up front:** despite the name, v0.5.0 has **no AI model**
+> **Honest limits, up front:** despite the name, v0.6.0 has **no AI model**
 > and **no lawyer**. It is a rule-based organiser of general legal
 > information. It is **not legal advice for a specific case**. Laws vary by
 > province and change over time. For a real case, consult a licensed lawyer
 > or a legal aid organisation.
 
-## Features (v0.5.0)
+## Features (v0.6.0)
 
 - **Ask**: type a question in English, Roman Urdu or Urdu script. A
   transparent keyword matcher ranks the built-in guides and shows which words
@@ -46,20 +46,27 @@ without needing internet, an account, or a law degree.
   prompt you to select one instead of pretending one rule fits everywhere.
   Notes stay general: no statute sections, fees, timelines or promised
   outcomes are stated for any province.
-- **Preparation checklist** (new in v0.5.0): every guide's practical steps
+- **Preparation checklist**: every guide's practical steps
   and documents-to-keep can be ticked off as you do them or gather them.
   Progress (for example, 3 of 9 done) shows on the guide, on its card in
   the lists, and in a Your preparation section on the Saved tab, with a
   per-guide reset. Ticks are saved only on your device and apply in both
   English and Urdu. A tick only records what you say is done; it is not a
   judgement that a step is legally complete.
-- **Important dates** (new in v0.5.0): write down dates for your own
+- **Important dates**: write down dates for your own
   matter, such as a court date printed on a notice or a date you agreed to
   reply by, with an optional note. Dates are saved only on your device,
   shown soonest first with a plain count such as Today, Tomorrow, In 10
   days or 3 days ago, and can be deleted. The app only records the date
   you enter. It does not work out any legal deadline and sends no
   reminder, so check the original notice or agreement yourself.
+- **Visit and call log** (new in v0.6.0): record a visit or call for your
+  own matter, such as a police station, court, landlord or lawyer office,
+  with the date, the person you met or spoke to, what was said or
+  happened, and the next step you noted. Entries are saved only on your
+  device, shown newest first, and can be deleted. The log only records
+  what you write. The app does not contact anyone and does not check
+  what was said. It is general information only, not legal advice.
 - **Saved**: bookmarked guides and your question history, stored only on
   your device (SharedPreferences), with delete and clear-all.
 - **English / اردو toggle** with full right-to-left layout for Urdu,
@@ -93,7 +100,7 @@ flutter test           # unit + widget tests
 flutter build web --release
 ```
 
-## Roadmap (not in v0.5.0)
+## Roadmap (not in v0.6.0)
 
 - More guides as real needs come up, general information only.
 - Deeper province notes only where they can be verified from official sources.
