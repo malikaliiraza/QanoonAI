@@ -6,7 +6,7 @@ class Strings {
   final bool urdu;
 
   String get appName => 'QanoonAI';
-  String get version => 'v0.5.0';
+  String get version => 'v0.6.0';
 
   String get disclaimer => urdu
       ? 'عمومی قانونی معلومات — قانونی مشورہ نہیں۔ اس ورژن میں کوئی AI ماڈل یا '
@@ -139,21 +139,16 @@ class Strings {
       : 'Write down dates for your own matter, such as a court date '
             'printed on a notice. The app only saves the date you enter. '
             'It does not work out any legal deadline and sends no reminder.';
-  String get dateTitleHint =>
-      urdu ? 'تاریخ کا نام لکھیں' : 'Name this date';
-  String get dateNoteHint =>
-      urdu ? 'نوٹ (اختیاری)' : 'Note (optional)';
+  String get dateTitleHint => urdu ? 'تاریخ کا نام لکھیں' : 'Name this date';
+  String get dateNoteHint => urdu ? 'نوٹ (اختیاری)' : 'Note (optional)';
   String get datePickLabel => urdu ? 'تاریخ منتخب کریں' : 'Choose date';
   String get dateAddButton => urdu ? 'تاریخ شامل کریں' : 'Add date';
-  String get dateTitleRequired => urdu
-      ? 'پہلے تاریخ کا نام لکھیں۔'
-      : 'Write a name for this date first.';
-  String get datesNone => urdu
-      ? 'ابھی کوئی تاریخ محفوظ نہیں۔'
-      : 'No dates saved yet.';
-  String datesUpcoming(int count) => urdu
-      ? 'آنے والی تاریخیں: $count'
-      : 'Upcoming dates: $count';
+  String get dateTitleRequired =>
+      urdu ? 'پہلے تاریخ کا نام لکھیں۔' : 'Write a name for this date first.';
+  String get datesNone =>
+      urdu ? 'ابھی کوئی تاریخ محفوظ نہیں۔' : 'No dates saved yet.';
+  String datesUpcoming(int count) =>
+      urdu ? 'آنے والی تاریخیں: $count' : 'Upcoming dates: $count';
   String dateRelative(int days) {
     if (days == 0) return urdu ? 'آج' : 'Today';
     if (days == 1) return urdu ? 'کل' : 'Tomorrow';
@@ -162,14 +157,48 @@ class Strings {
     return urdu ? '${-days} دن پہلے' : '${-days} days ago';
   }
 
+  String get visitTitle =>
+      urdu ? 'ملاقات اور کال کا ریکارڈ' : 'Visit and call log';
+  String get visitHint => urdu
+      ? 'اپنے معاملے کے لیے کی گئی ملاقات یا کال یہاں لکھیں، جیسے تھانہ، '
+            'عدالت، مالک مکان یا وکیل کا دفتر۔ ایپ صرف وہی محفوظ کرتی ہے جو '
+            'آپ لکھیں۔ یہ کسی سے رابطہ نہیں کرتی اور یہ نہیں جانچتی کہ کیا '
+            'کہا گیا تھا۔ یہ صرف عمومی معلومات ہے۔'
+      : 'Write down a visit or call for your own matter, such as a police '
+            'station, court, landlord or lawyer office. The app only '
+            'records what you write. It does not contact anyone and does '
+            'not check what was said. This is general information only.';
+  String get visitPlaceHint =>
+      urdu ? 'جگہ یا دفتر (ضروری)' : 'Place or office (required)';
+  String get visitPersonHint => urdu
+      ? 'جس شخص سے ملے یا بات ہوئی (اختیاری)'
+      : 'Person met or spoken to (optional)';
+  String get visitNoteHint => urdu
+      ? 'کیا کہا گیا یا کیا ہوا (اختیاری)'
+      : 'What was said or happened (optional)';
+  String get visitNextStepHint => urdu
+      ? 'اگلا قدم جو آپ نے نوٹ کیا (اختیاری)'
+      : 'Next step you noted (optional)';
+  String get visitAddButton => urdu ? 'ریکارڈ شامل کریں' : 'Add to log';
+  String get visitPlaceRequired =>
+      urdu ? 'پہلے جگہ یا دفتر لکھیں۔' : 'Write the place or office first.';
+  String get visitNone => urdu
+      ? 'ابھی کوئی ملاقات یا کال محفوظ نہیں۔'
+      : 'No visits or calls saved yet.';
+  String visitCount(int count) =>
+      urdu ? 'محفوظ ریکارڈ: $count' : 'Saved entries: $count';
+  String get visitPersonLabel => urdu ? 'شخص' : 'Person';
+  String get visitNoteLabel => urdu ? 'کیا ہوا' : 'What happened';
+  String get visitNextStepLabel => urdu ? 'اگلا قدم' : 'Next step';
+
   String get aboutTitle => urdu ? 'اس ایپ کے بارے میں' : 'About this app';
   String get aboutBody => urdu
       ? 'قانون AI پاکستان کے لیے بنائی گئی آف لائن قانونی معلومات کی ایپ ہے۔ '
-            'نام کے باوجود v0.5.0 میں کوئی AI ماڈل نہیں ہے: یہ اصولوں پر مبنی '
+            'نام کے باوجود v0.6.0 میں کوئی AI ماڈل نہیں ہے: یہ اصولوں پر مبنی '
             'رہنمائیوں سے سوال ملاتی ہے۔ یہ وکیل نہیں ہے اور کسی خاص مقدمے کا '
             'مشورہ نہیں دیتی۔'
       : 'QanoonAI is a Pakistan-first, offline legal-information organiser. '
-            'Despite the name, v0.5.0 has no AI model: it matches questions to '
+            'Despite the name, v0.6.0 has no AI model: it matches questions to '
             'rule-based guides. It is not a lawyer and does not advise on a '
             'specific case.';
 }
