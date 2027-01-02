@@ -17,7 +17,7 @@ void main() {
   ) async {
     await pumpApp(tester);
     expect(find.text('QanoonAI'), findsOneWidget);
-    expect(find.text('v0.5.0'), findsOneWidget);
+    expect(find.text('v0.6.0'), findsOneWidget);
     expect(find.textContaining('not legal advice'), findsOneWidget);
     expect(find.textContaining('no AI model'), findsOneWidget);
   });
@@ -226,5 +226,86 @@ void main() {
       find.textContaining('does not work out any legal deadline'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('visit log entry can be added and deleted on Saved tab', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(
+      find.text('Visit and call log'),
+      200,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('does not contact anyone'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('No visits or calls saved yet.'),
+      100,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No visits or calls saved yet.'), findsOneWidget);
+
+    // Empty place is refused with a clear message.
+    await tester.ensureVisible(find.text('Add to log'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to log'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Write the place or office first.'),
+      100,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Write the place or office first.'), findsOneWidget);
+
+    final placeField = find.widgetWithText(
+      TextField,
+      'Place or office (required)',
+    );
+    await tester.ensureVisible(placeField);
+    await tester.pumpAndSettle();
+    await tester.enterText(placeField, 'Police station');
+    final personField = find.widgetWithText(
+      TextField,
+      'Person met or spoken to (optional)',
+    );
+    await tester.ensureVisible(personField);
+    await tester.pumpAndSettle();
+    await tester.enterText(personField, 'Duty officer');
+
+    await tester.ensureVisible(find.text('Add to log'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Add to log'));
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.text('Police station'),
+      100,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Police station'), findsOneWidget);
+    expect(find.textContaining('Person: Duty officer'), findsOneWidget);
+    expect(find.text('Saved entries: 1'), findsOneWidget);
+
+    await tester.ensureVisible(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.delete_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('Police station'), findsNothing);
+    // The empty message sits above the current scroll position now.
+    await tester.scrollUntilVisible(
+      find.text('No visits or calls saved yet.'),
+      -100,
+      scrollable: scrollable,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No visits or calls saved yet.'), findsOneWidget);
   });
 }
