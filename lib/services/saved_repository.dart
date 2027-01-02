@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/important_date.dart';
+import '../models/visit_entry.dart';
 import 'guide_checklist.dart';
 
 /// A question the user asked, kept in history with the guide it matched.
@@ -42,8 +43,8 @@ class SavedQuestion {
 }
 
 /// Persists bookmarks, question history, language, province choice,
-/// guide preparation checklists and important dates on
-/// the device.
+/// guide preparation checklists, important dates and the visit
+/// and call log on the device.
 /// Corrupt stored data loads as empty instead of crashing.
 class SavedRepository {
   SavedRepository(this._prefs);
@@ -56,6 +57,7 @@ class SavedRepository {
   static const String provinceKey = 'qanoon_province_id';
   static const String checklistsKey = 'qanoon_guide_checklists';
   static const String importantDatesKey = 'qanoon_important_dates';
+  static const String visitLogKey = 'qanoon_visit_log';
 
   static Future<SavedRepository> open() async =>
       SavedRepository(await SharedPreferences.getInstance());
@@ -144,7 +146,6 @@ class SavedRepository {
   Future<void> saveChecklists(GuideChecklists checklists) =>
       _prefs.setString(checklistsKey, jsonEncode(checklists.toJson()));
 
-
   // --- Important dates -----------------------------------------------------
 
   List<ImportantDate> loadImportantDates() {
@@ -168,10 +169,30 @@ class SavedRepository {
         jsonEncode(dates.map((d) => d.toJson()).toList()),
       );
 
+  // --- Visit and call log --------------------------------------------------
+
+  List<VisitEntry> loadVisitEntries() {
+    try {
+      final raw = _prefs.getString(visitLogKey);
+      if (raw == null || raw.isEmpty) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return decoded.map(VisitEntry.fromJson).whereType<VisitEntry>().toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> saveVisitEntries(List<VisitEntry> entries) => _prefs.setString(
+    visitLogKey,
+    jsonEncode(entries.map((e) => e.toJson()).toList()),
+  );
+
   Future<void> clearAll() async {
     await _prefs.remove(bookmarksKey);
     await _prefs.remove(questionsKey);
     await _prefs.remove(checklistsKey);
     await _prefs.remove(importantDatesKey);
+    await _prefs.remove(visitLogKey);
   }
 }
